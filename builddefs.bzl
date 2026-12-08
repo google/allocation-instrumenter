@@ -8,8 +8,8 @@ but you should be able to use the java_agent_binary by itself; just
 add yourself to the java_agent_builddef_users package group.
 """
 
-load("@rules_java//java:java_binary.bzl", "java_binary")
 load("@rules_java//java:java_library.bzl", "java_library")
+load("@rules_java//java:java_single_jar.bzl", "java_single_jar")
 
 # expand_template is present in Google's internal build environment, but not in open-source.
 def expand_template_impl(ctx):
@@ -94,29 +94,36 @@ def java_agent_binary(
             compatible_with = compatible_with,
             **kwds
         )
-    java_binary(
-        name = library_name + "_internal",
+    java_library(
+        name = library_name + "_bootstrap_lib",
         srcs = [bootstrap_file],
-        deploy_manifest_lines = [
-            "Premain-Class: " + premain_class + "Bootstrap",
-            "Can-Redefine-Classes: true",
-            "Can-Retransform-Classes: true",
-        ],
-        main_class = "NotSuitableAsAMain",
-        use_launcher = False,
         deps = [
             "@google_bazel_common//third_party/java/jsr250_annotations",
         ],
-        runtime_deps = [":" + library_name] + extra_runtime_deps,
         visibility = ["//visibility:private"],
         compatible_with = compatible_with,
         resources = resources,
         **kwds
     )
+    java_single_jar(
+        name = library_name + "_internal",
+        deploy_manifest_lines = [
+            "Premain-Class: " + premain_class + "Bootstrap",
+            "Can-Redefine-Classes: true",
+            "Can-Retransform-Classes: true",
+        ],
+        deps = [
+            ":" + library_name,
+            ":" + library_name + "_bootstrap_lib",
+        ] + extra_runtime_deps,
+        visibility = ["//visibility:private"],
+        compatible_with = compatible_with,
+        **kwds
+    )
 
     native.genrule(
         name = library_name + "_asm_rename",
-        srcs = [library_name + "_internal_deploy.jar"],
+        srcs = [library_name + "_internal.jar"],
         outs = [library_name + "_internal_2_deploy.jar"],
         cmd = "$(location @google_bazel_common//tools/jarjar) process $(location :jarjar_rules) '$<' '$@'",
         tools = [

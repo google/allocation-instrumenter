@@ -9,6 +9,9 @@ exports_files(
 java_agent_binary(
     srcs = [],
     deploy_jar_name = "allocationinstrumenteragent_deploy.jar",
+    extra_runtime_deps = [
+        "//src/main/java/com/google/monitoring/runtime/instrumentation:guava_import",
+    ],
     library_name = "allocationinstrumenter",
     premain_class = "com.google.monitoring.runtime.instrumentation.AllocationInstrumenter",
     deps = [
@@ -46,5 +49,8 @@ filegroup(
 bzl_library(
     name = "builddefs_bzl",
     srcs = ["builddefs.bzl"],
-    deps = ["@rules_java//java:core_rules"],
+    deps = [
+        "@rules_java//java:core_rules",
+        "@rules_java//java:java_single_jar",
+    ],
 )

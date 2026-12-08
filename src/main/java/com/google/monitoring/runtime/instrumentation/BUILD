@@ -1,5 +1,7 @@
 load("@google_bazel_common//tools/javadoc:javadoc.bzl", "javadoc_library")
-load("@rules_java//java:defs.bzl", "java_binary", "java_library")
+load("@rules_java//java:java_import.bzl", "java_import")
+load("@rules_java//java:java_library.bzl", "java_library")
+load("@rules_java//java:java_single_jar.bzl", "java_single_jar")
 
 package(default_visibility = [
     "//visibility:public",
@@ -32,7 +34,7 @@ java_library(
     name = "allocation_instrumenter_all",
     srcs = glob(["*.java"]),
     deps = [
-        ":guava.jar",
+        ":compile_only_guava",
         "@google_bazel_common//third_party/java/asm",
         "@google_bazel_common//third_party/java/asm:asm-commons",
     ],
@@ -48,7 +50,7 @@ java_library(
         "ConstructorInstrumenter.java",
     ],
     deps = [
-        ":guava.jar",
+        ":compile_only_guava",
         ":sampler",
         ":staticclasswriter",
         ":verifying_class_adapter",
@@ -74,10 +76,9 @@ java_library(
 
 ## This generates exactly what we need from Guava, and no more.
 
-java_binary(
+java_single_jar(
     name = "guava_base",
-    main_class = "NotSuitableAsAMain",
-    runtime_deps = [
+    deps = [
         "@google_bazel_common//third_party/java/guava",
     ],
 )
@@ -91,7 +92,7 @@ JARJAR = "@google_bazel_common//tools/jarjar"
 
 genrule(
     name = "guava_no_classes",
-    srcs = ["guava_base_deploy.jar"],
+    srcs = ["guava_base.jar"],
     outs = ["guava_no_classes.jar"],
     cmd = "$(location " + JARJAR + ") process $(location :jarjar_guava) '$<' '$@'",
     tools = [
@@ -106,6 +107,19 @@ genrule(
     outs = ["guava.jar"],
     cmd = "JAR=$(JAVABASE)/bin/jar; $${JAR} xf $< && $${JAR} cf $@ $$(find . -type f  -regex \".*.class\" -or -regex \".*META-INF.*\")",
     toolchains = ["@bazel_tools//tools/jdk:current_host_java_runtime"],
+)
+
+java_import(
+    name = "guava_import",
+    jars = ["guava.jar"],
+    tags = ["incomplete-deps"],
+)
+
+java_import(
+    name = "compile_only_guava",
+    jars = ["guava.jar"],
+    neverlink = 1,
+    tags = ["incomplete-deps"],
 )
 
 ## end common/collect generation.
