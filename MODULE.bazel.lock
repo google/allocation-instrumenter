@@ -313,7 +313,7 @@
     },
     "@@rules_java+//toolchains:extensions.bzl%java_repository": {
       "general": {
-        "bzlTransitiveDigest": "leGPzeYES+fL2LhEy4Gka1rC2I2PDQzqHjXheell8Fg=",
+        "bzlTransitiveDigest": "t2aQacQiGVck8MFPwSidZriVWgyYCrQYNmieFvl6dGg=",
         "usagesDigest": "FfV9uOdrDgPl2C/IAA5aLZ9AAkTv06azFfW80pn1G5Y=",
         "recordedInputs": [
           "REPO_MAPPING:bazel_features+,bazel_features_globals bazel_features++version_extension+bazel_features_globals",
