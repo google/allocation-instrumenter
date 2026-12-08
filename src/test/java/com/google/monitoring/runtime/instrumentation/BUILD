@@ -94,7 +94,7 @@ java_test(
 java_binary(
     name = "AgentIntegrity",
     srcs = ["AgentIntegrity.java"],
-    javacopts = ["-Xlint:all"],
+    javacopts = ["-Xlint:all,-options"],
     main_class = "com.google.monitoring.runtime.instrumentation.AgentIntegrity",
 )
 
@@ -119,7 +119,7 @@ java_test(
     size = "small",
     srcs = ["MetaspaceExhaustionTest.java"],
     data = ["//:allocationinstrumenteragent_deploy.jar"],
-    javacopts = ["-Xlint:all"],
+    javacopts = ["-Xlint:all,-options"],
     jvm_flags = [
         "-javaagent:$(location //:allocationinstrumenteragent_deploy.jar)=manualOnly,subclassesAlso",
         "-XX:MaxMetaspaceSize=32m",
@@ -137,7 +137,7 @@ java_test(
     size = "small",
     srcs = ["ConstructorInstrumenterTest.java"],
     data = ["//:allocationinstrumenteragent_deploy.jar"],
-    javacopts = ["-Xlint:all"],
+    javacopts = ["-Xlint:all,-options"],
     jvm_flags = [
         # Prevents test failure under fastdebug JVM with java_test's default -Xverify:none.
         "-Xverify:remote",
