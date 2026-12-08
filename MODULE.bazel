@@ -1,6 +1,6 @@
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "rules_java", version = "9.9.0")
-bazel_dep(name = "rules_shell", version = "0.8.0")
+bazel_dep(name = "rules_shell", version = "0.10.0")
 bazel_dep(name = "google_bazel_common")
 git_override(
     module_name = "google_bazel_common",
