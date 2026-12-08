@@ -1,8 +1,6 @@
 load("@google_bazel_common//tools/javadoc:javadoc.bzl", "javadoc_library")
 load("@rules_java//java:defs.bzl", "java_binary", "java_library")
 
-licenses(["notice"])
-
 package(default_visibility = [
     "//visibility:public",
 ])
@@ -37,8 +35,6 @@ java_library(
         ":guava.jar",
         "@google_bazel_common//third_party/java/asm",
         "@google_bazel_common//third_party/java/asm:asm-commons",
-        # Necessary because of https://github.com/google/bazel-common/issues/169:
-        "@google_bazel_common//third_party/java/asm:asm-tree",
     ],
 )
 
@@ -58,8 +54,6 @@ java_library(
         ":verifying_class_adapter",
         "@google_bazel_common//third_party/java/asm",
         "@google_bazel_common//third_party/java/asm:asm-commons",
-        # Necessary because of https://github.com/google/bazel-common/issues/169:
-        "@google_bazel_common//third_party/java/asm:asm-tree",
     ],
 )
 

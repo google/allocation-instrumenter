@@ -17,8 +17,6 @@
 package com.google.monitoring.runtime.instrumentation;
 
 import org.objectweb.asm.Opcodes;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -57,22 +55,6 @@ class AllocationMethodAdapter extends MethodVisitor {
    */
   public static final String CLASS_RECORDER_SIG = "(Ljava/lang/Class;Ljava/lang/Object;)V";
 
-  // A helper struct for describing the scope of temporary local variables we
-  // create as part of the instrumentation.
-  private static class VariableScope {
-    public final int index;
-    public final Label start;
-    public final Label end;
-    public final String desc;
-
-    public VariableScope(int index, Label start, Label end, String desc) {
-      this.index = index;
-      this.start = start;
-      this.end = end;
-      this.desc = desc;
-    }
-  }
-
   // Dictionary of primitive type opcode to english name.
   private static final String[] primitiveTypeNames =
       new String[] {
@@ -85,18 +67,6 @@ class AllocationMethodAdapter extends MethodVisitor {
   // and <init>'s called because of superclass initialization, we track the
   // number of NEWs that still need to have their <init>'s called.
   private int outstandingAllocs = 0;
-
-  // We need to set the scope of any local variables we materialize;
-  // accumulate the scopes here and set them all at the end of the visit to
-  // ensure all labels have been resolved.  Allocated on-demand.
-  private List<VariableScope> localScopes = null;
-
-  private List<VariableScope> getLocalScopes() {
-    if (localScopes == null) {
-      localScopes = new ArrayList<>();
-    }
-    return localScopes;
-  }
 
   private final String recorderClass;
   private final String recorderMethod;
@@ -158,16 +128,11 @@ class AllocationMethodAdapter extends MethodVisitor {
   // pre: stack: ... intArray
   // post: stack: ... intArray product
   private void pushProductOfIntArrayOnStack() {
-    Label beginScopeLabel = new Label();
-    Label endScopeLabel = new Label();
-
-    int dimsArrayIndex = newLocal("[I", beginScopeLabel, endScopeLabel);
-    int counterIndex = newLocal("I", beginScopeLabel, endScopeLabel);
-    int productIndex = newLocal("I", beginScopeLabel, endScopeLabel);
+    int dimsArrayIndex = newLocal("[I");
+    int counterIndex = newLocal("I");
+    int productIndex = newLocal("I");
     Label loopLabel = new Label();
     Label endLabel = new Label();
-
-    super.visitLabel(beginScopeLabel);
 
     // stack: ... intArray
     super.visitVarInsn(Opcodes.ASTORE, dimsArrayIndex);
@@ -209,8 +174,6 @@ class AllocationMethodAdapter extends MethodVisitor {
     super.visitVarInsn(Opcodes.ALOAD, dimsArrayIndex);
     // push product
     super.visitVarInsn(Opcodes.ILOAD, productIndex);
-
-    super.visitLabel(endScopeLabel);
   }
 
   /**
@@ -230,18 +193,13 @@ class AllocationMethodAdapter extends MethodVisitor {
         && owner.equals("java/lang/reflect/Array")
         && name.equals("newInstance")) {
       if (signature.equals("(Ljava/lang/Class;I)Ljava/lang/Object;")) {
-
-        Label beginScopeLabel = new Label();
-        Label endScopeLabel = new Label();
-        super.visitLabel(beginScopeLabel);
-
         // stack: ... class count
-        int countIndex = newLocal("I", beginScopeLabel, endScopeLabel);
+        int countIndex = newLocal("I");
         super.visitVarInsn(Opcodes.ISTORE, countIndex);
         // -> stack: ... class
         pushClassNameOnStack();
         // -> stack: ... class className
-        int typeNameIndex = newLocal("Ljava/lang/String;", beginScopeLabel, endScopeLabel);
+        int typeNameIndex = newLocal("Ljava/lang/String;");
         super.visitVarInsn(Opcodes.ASTORE, typeNameIndex);
         // -> stack: ... class
         super.visitVarInsn(Opcodes.ILOAD, countIndex);
@@ -255,7 +213,6 @@ class AllocationMethodAdapter extends MethodVisitor {
         super.visitInsn(Opcodes.SWAP);
         // -> stack: ... newobj count newobj
         super.visitVarInsn(Opcodes.ALOAD, typeNameIndex);
-        super.visitLabel(endScopeLabel);
         // -> stack: ... newobj count newobj className
         super.visitInsn(Opcodes.SWAP);
         // -> stack: ... newobj count className newobj
@@ -264,15 +221,11 @@ class AllocationMethodAdapter extends MethodVisitor {
         // -> stack: ... newobj
         return;
       } else if (signature.equals("(Ljava/lang/Class;[I)Ljava/lang/Object;")) {
-        Label beginScopeLabel = new Label();
-        Label endScopeLabel = new Label();
-        super.visitLabel(beginScopeLabel);
-
-        int dimsArrayIndex = newLocal("[I", beginScopeLabel, endScopeLabel);
+        int dimsArrayIndex = newLocal("[I");
         // stack: ... class dimsArray
         pushProductOfIntArrayOnStack();
         // -> stack: ... class dimsArray product
-        int productIndex = newLocal("I", beginScopeLabel, endScopeLabel);
+        int productIndex = newLocal("I");
         super.visitVarInsn(Opcodes.ISTORE, productIndex);
         // -> stack: ... class dimsArray
 
@@ -280,7 +233,7 @@ class AllocationMethodAdapter extends MethodVisitor {
         // -> stack: ... class
         pushClassNameOnStack();
         // -> stack: ... class className
-        int typeNameIndex = newLocal("Ljava/lang/String;", beginScopeLabel, endScopeLabel);
+        int typeNameIndex = newLocal("Ljava/lang/String;");
         super.visitVarInsn(Opcodes.ASTORE, typeNameIndex);
         // -> stack: ... class
         super.visitVarInsn(Opcodes.ALOAD, dimsArrayIndex);
@@ -295,7 +248,6 @@ class AllocationMethodAdapter extends MethodVisitor {
         super.visitInsn(Opcodes.SWAP);
         // -> stack: ... newobj product newobj
         super.visitVarInsn(Opcodes.ALOAD, typeNameIndex);
-        super.visitLabel(endScopeLabel);
         // -> stack: ... newobj product newobj className
         super.visitInsn(Opcodes.SWAP);
         // -> stack: ... newobj product className newobj
@@ -413,15 +365,11 @@ class AllocationMethodAdapter extends MethodVisitor {
   // duplicating the target element, and pushing the arguments back on the
   // stack.
   private void dupStackElementBeforeSignatureArgs(final String sig) {
-    final Label beginScopeLabel = new Label();
-    final Label endScopeLabel = new Label();
-    super.visitLabel(beginScopeLabel);
-
     Type[] argTypes = Type.getArgumentTypes(sig);
     int[] args = new int[argTypes.length];
 
     for (int i = argTypes.length - 1; i >= 0; --i) {
-      args[i] = newLocal(argTypes[i], beginScopeLabel, endScopeLabel);
+      args[i] = newLocal(argTypes[i]);
       super.visitVarInsn(argTypes[i].getOpcode(Opcodes.ISTORE), args[i]);
     }
     super.visitInsn(Opcodes.DUP);
@@ -433,7 +381,6 @@ class AllocationMethodAdapter extends MethodVisitor {
         super.visitVarInsn(Opcodes.ASTORE, args[i]);
       }
     }
-    super.visitLabel(endScopeLabel);
   }
 
   /**
@@ -460,37 +407,13 @@ class AllocationMethodAdapter extends MethodVisitor {
     }
   }
 
-  /**
-   * Called by the ASM framework once the class is done being visited to compute stack & local
-   * variable count maximums.
-   */
-  @Override
-  public void visitMaxs(int maxStack, int maxLocals) {
-    if (localScopes != null) {
-      for (VariableScope scope : localScopes) {
-        super.visitLocalVariable(
-            "xxxxx$" + scope.index, scope.desc, null, scope.start, scope.end, scope.index);
-      }
-    }
-    super.visitMaxs(maxStack, maxLocals);
+  // Helper method to allocate a new local variable.
+  private int newLocal(Type type) {
+    return lvs.newLocal(type);
   }
 
-  // Helper method to allocate a new local variable and account for its scope.
-  private int newLocal(Type type, String typeDesc, Label begin, Label end) {
-    int newVar = lvs.newLocal(type);
-    getLocalScopes().add(new VariableScope(newVar, begin, end, typeDesc));
-    return newVar;
-  }
-
-  // Sometimes I happen to have a string descriptor and sometimes a type;
-  // these alternate versions let me avoid recomputing whatever I already
-  // know.
-  private int newLocal(String typeDescriptor, Label begin, Label end) {
-    return newLocal(Type.getType(typeDescriptor), typeDescriptor, begin, end);
-  }
-
-  private int newLocal(Type type, Label begin, Label end) {
-    return newLocal(type, type.getDescriptor(), begin, end);
+  private int newLocal(String typeDescriptor) {
+    return newLocal(Type.getType(typeDescriptor));
   }
 
   private static final Pattern namePattern = Pattern.compile("^\\[*L([^;]+);$");
@@ -550,7 +473,7 @@ class AllocationMethodAdapter extends MethodVisitor {
     // out, but arguably we should do something more principled (like calculate
     // the size of the multidimensional array from scratch if you are using
     // clone()).
-    // TODO(java-platform-team): Do something about modified multidimensional
+    // TODO(user): Do something about modified multidimensional
     // arrays and clone().
     Label zeroDimension = new Label();
     super.visitInsn(Opcodes.DUP); // -> stack: ... origaref aref0

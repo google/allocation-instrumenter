@@ -1,6 +1,6 @@
-The Allocation Instrumenter is a Java agent written using the [java.lang.instrument][] API and
-[ASM][]. Each allocation in your Java program is instrumented; a user-defined callback is invoked
-on each allocation.
+The Allocation Instrumenter is a Java agent written using the
+[java.lang.instrument][] API and [ASM][]. Each allocation in your Java program
+is instrumented; a user-defined callback is invoked on each allocation.
 
 ## How to get it
 
@@ -16,8 +16,9 @@ The [latest release][] is available from [Maven Central][] as:
 
 ## Basic usage
 
-In order to write your own allocation tracking code, you have to implement the `Sampler` interface
-and pass an instance of that to `AllocationRecorder.addSampler()`:
+In order to write your own allocation tracking code, you have to implement the
+`Sampler` interface and pass an instance of that to
+`AllocationRecorder.addSampler()`:
 
 ```java
 AllocationRecorder.addSampler(new Sampler() {
@@ -29,9 +30,9 @@ AllocationRecorder.addSampler(new Sampler() {
 });
 ```
 
-You can also use the allocation instrumenter to instrument constructors of particular classes.
-You do this by instantiating a `ConstructorCallback` and passing it to
-`ConstructorInstrumenter.instrumentClass()`:
+You can also use the allocation instrumenter to instrument constructors of
+particular classes. You do this by instantiating a `ConstructorCallback` and
+passing it to `ConstructorInstrumenter.instrumentClass()`:
 
 ```java
 try {
@@ -46,10 +47,11 @@ try {
 }
 ```
 
-For more information on how to get or use the allocation instrumenter, see [Getting Started][].
+For more information on how to get or use the allocation instrumenter, see
+[Getting Started][].
 
-[java.lang.instrument]: http://java.sun.com/javase/6/docs/api/java/lang/instrument/package-summary.html
-[ASM]: http://asm.ow2.org/
+[java.lang.instrument]: https://docs.oracle.com/en/java/javase/26/docs/api/java.instrument/java/lang/instrument/package-summary.html
+[ASM]: https://asm.ow2.io/
 [latest release]: https://github.com/google/allocation-instrumenter/releases/tag/java-allocation-instrumenter-3.3.4
-[Maven Central]: http://search.maven.org/#artifactdetails%7Ccom.google.code.java-allocation-instrumenter%7Cjava-allocation-instrumenter%7C3.3.4%7Cjar
+[Maven Central]: https://central.sonatype.com/artifact/com.google.code.java-allocation-instrumenter/java-allocation-instrumenter/3.3.4/
 [Getting Started]: https://github.com/google/allocation-instrumenter/wiki

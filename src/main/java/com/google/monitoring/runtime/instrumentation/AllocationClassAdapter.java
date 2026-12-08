@@ -19,6 +19,7 @@ package com.google.monitoring.runtime.instrumentation;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.commons.JSRInlinerAdapter;
 import org.objectweb.asm.commons.LocalVariablesSorter;
 
@@ -30,11 +31,24 @@ import org.objectweb.asm.commons.LocalVariablesSorter;
 class AllocationClassAdapter extends ClassVisitor {
   private final String recorderClass;
   private final String recorderMethod;
+  private int version;
 
   public AllocationClassAdapter(ClassVisitor cv, String recorderClass, String recorderMethod) {
     super(Opcodes.ASM9, cv);
     this.recorderClass = recorderClass;
     this.recorderMethod = recorderMethod;
+  }
+
+  @Override
+  public void visit(
+      int version,
+      int access,
+      String name,
+      String signature,
+      String superName,
+      String[] interfaces) {
+    this.version = version;
+    super.visit(version, access, name, signature, superName, interfaces);
   }
 
   /**
@@ -51,11 +65,12 @@ class AllocationClassAdapter extends ClassVisitor {
       // We need to compute stackmaps (see
       // AllocationInstrumenter#instrument).  This can't really be
       // done for old bytecode that contains JSR and RET instructions.
-      // So, we remove JSRs and RETs.
-      JSRInlinerAdapter jsria =
-          new JSRInlinerAdapter(mv, access, base, desc, signature, exceptions);
-      AllocationMethodAdapter aimv =
-          new AllocationMethodAdapter(jsria, recorderClass, recorderMethod);
+      // So, we remove JSRs and RETs for class files older than Java 7 (the only versions under
+      // which JSR/RET are allowed by JVMS 4.9.1).
+      if ((version & 0xFFFF) < Opcodes.V1_7) {
+        mv = new JSRInlinerAdapter(mv, access, base, desc, signature, exceptions);
+      }
+      AllocationMethodAdapter aimv = new AllocationMethodAdapter(mv, recorderClass, recorderMethod);
       LocalVariablesSorter lvs = new LocalVariablesSorter(access, desc, aimv);
       aimv.lvs = lvs;
       mv = lvs;

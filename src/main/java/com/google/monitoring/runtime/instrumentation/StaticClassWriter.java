@@ -72,7 +72,6 @@ public class StaticClassWriter extends ClassWriter {
   private boolean alwaysStatic;
 
   /**
-   * {@inheritDoc}
    * @param classLoader the class loader that loaded this class
    */
   public StaticClassWriter(
@@ -83,7 +82,6 @@ public class StaticClassWriter extends ClassWriter {
   }
 
   /**
-   * {@inheritDoc}
    * @param classLoader the class loader that loaded this class
    * @param alwaysStatic whether to always load class data statically
    */

@@ -2,8 +2,6 @@ load("@bazel_skylib//:bzl_library.bzl", "bzl_library")
 load("//tools:maven.bzl", "pom_file")
 load(":builddefs.bzl", "java_agent_binary")
 
-licenses(["notice"])
-
 exports_files(
     ["builddefs.bzl"],
 )

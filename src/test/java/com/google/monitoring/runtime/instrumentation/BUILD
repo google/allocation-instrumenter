@@ -1,18 +1,19 @@
 # Tests for bytecode rewriting functionality in c.g.m.r.instrumentation.
 
-load("@rules_java//java:defs.bzl", "java_binary", "java_import", "java_library", "java_test")
+load("@rules_java//java:java_binary.bzl", "java_binary")
+load("@rules_java//java:java_import.bzl", "java_import")
+load("@rules_java//java:java_library.bzl", "java_library")
+load("@rules_java//java:java_test.bzl", "java_test")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
-
-licenses(["notice"])
 
 java_library(
     name = "helpers",
     srcs = [
         "Instrumentee.java",
         "InstrumentingClassLoader.java",
+        ":muchtoobig",
     ],
-    javacopts = ["-Xep:BetaApi:OFF"],
     deps = [
         "//src/main/java/com/google/monitoring/runtime/instrumentation:allocation_instrumenter",
         "@google_bazel_common//third_party/java/guava",
@@ -26,9 +27,7 @@ java_import(
     name = "compile_only_agent",
     jars = ["//:allocationinstrumenteragent_deploy.jar"],
     neverlink = 1,
-    tags = [
-        "incomplete-deps",  # remove this suppression and add any missing deps, see go/java-import-deps-checking-lsc
-    ],
+    tags = ["incomplete-deps"],
 )
 
 sh_binary(
@@ -45,11 +44,8 @@ genrule(
 
 java_test(
     name = "AllocationInstrumenterTest",
-    srcs =
-        [
-            "AllocationInstrumenterTest.java",
-            ":muchtoobig",
-        ],
+    size = "small",
+    srcs = ["AllocationInstrumenterTest.java"],
     # AllocationInstrumenterTest.testTooBig uses a lot of memory
     jvm_flags = [
         "-Xmx1024m",
@@ -66,8 +62,7 @@ java_binary(
     srcs = [
         "AllocationInstrumenterVerifier.java",
     ],
-    main_class = ("com.google.monitoring.runtime.instrumentation." +
-                  "AllocationInstrumenterVerifier"),
+    main_class = "com.google.monitoring.runtime.instrumentation.AllocationInstrumenterVerifier",
     deps = [
         ":helpers",
         "@google_bazel_common//third_party/java/apache_bcel",
@@ -76,6 +71,7 @@ java_binary(
 
 java_test(
     name = "InstrumenterRefTest",
+    size = "small",
     srcs = ["InstrumenterRefTest.java"],
     data = ["//:allocationinstrumenteragent_deploy.jar"],
     jvm_flags = [
@@ -93,6 +89,8 @@ java_test(
 
 # We avoid making this a java_test because that comes with ASM, which
 # throws the test off.
+# TODO(cpovirk): Is that true anymore? If not, should we change it here and in
+# our internal copy? (Can we deduplicate the two?)
 java_binary(
     name = "AgentIntegrity",
     srcs = ["AgentIntegrity.java"],
@@ -103,7 +101,6 @@ java_binary(
 sh_test(
     name = "agent_integrity_test",
     size = "small",
-    timeout = "long",
     srcs = ["agent_integrity_test.sh"],
     args = [
         "$(location :AgentIntegrity) -javaagent:$(location //:allocationinstrumenteragent_deploy.jar)",
@@ -119,6 +116,7 @@ sh_test(
 
 java_test(
     name = "MetaspaceExhaustionTest",
+    size = "small",
     srcs = ["MetaspaceExhaustionTest.java"],
     data = ["//:allocationinstrumenteragent_deploy.jar"],
     javacopts = ["-Xlint:all"],
@@ -136,11 +134,10 @@ java_test(
 
 java_test(
     name = "ConstructorInstrumenterTest",
+    size = "small",
     srcs = ["ConstructorInstrumenterTest.java"],
     data = ["//:allocationinstrumenteragent_deploy.jar"],
-    javacopts = [
-        "-Xlint:all",
-    ],
+    javacopts = ["-Xlint:all"],
     jvm_flags = [
         # Prevents test failure under fastdebug JVM with java_test's default -Xverify:none.
         "-Xverify:remote",
