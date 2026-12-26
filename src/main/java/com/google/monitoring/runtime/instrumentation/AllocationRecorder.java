@@ -16,11 +16,8 @@
 
 package com.google.monitoring.runtime.instrumentation;
 
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
 import java.lang.instrument.Instrumentation;
 import java.util.Objects;
-import java.util.concurrent.ExecutionException;
 
 /**
  * The logic for recording allocations, called from bytecode rewritten by {@link
@@ -70,9 +67,26 @@ public class AllocationRecorder {
   // Used for reentrancy checks
   private static final ThreadLocal<Boolean> recordingAllocation = new ThreadLocal<Boolean>();
 
-  // Stores the object sizes for the last 100,000 encountered classes
-  private static final Cache<Class<?>, Long> classSizesCache =
-      CacheBuilder.newBuilder().weakKeys().maximumSize(100_000).build();
+  /**
+   * Shallow size in bytes of one instance of a class; -1 until the first instance of that class
+   * is recorded. All instances of a non-array class have the same shallow size, so it is
+   * measured once per class.
+   */
+  private static final class InstanceSize {
+    volatile long bytes = -1;
+  }
+
+  // Instance sizes by class. Every thread reads this on every non-array allocation, so a read
+  // must not take a lock or write shared state: even access or LRU bookkeeping would make
+  // allocating threads contend. ClassValue reads are lock-free, and an entry goes away together
+  // with its class.
+  private static final ClassValue<InstanceSize> instanceSizes =
+      new ClassValue<InstanceSize>() {
+        @Override
+        protected InstanceSize computeValue(Class<?> type) {
+          return new InstanceSize();
+        }
+      };
 
   /**
    * Adds a {@link Sampler} that will get run <b>every time an allocation is performed from Java
@@ -132,15 +146,22 @@ public class AllocationRecorder {
    * @return the size of the given object.
    */
   private static long getObjectSize(Object obj, boolean isArray, Instrumentation instr) {
-    if (isArray) {
+    // Array sizes depend on the length, so they are never cached. The check on the class covers
+    // recordAllocation(Class, Object), which does not say whether the object is an array.
+    Class<?> type = obj.getClass();
+    if (isArray || type.isArray()) {
       return instr.getObjectSize(obj);
     }
 
-    try {
-      return classSizesCache.get(obj.getClass(), () -> instr.getObjectSize(obj));
-    } catch (ExecutionException e) {
-      throw new RuntimeException(e);
+    // The size can only be measured on an instance, which computeValue does not get, so the
+    // first allocation of each class fills it in. Racing threads store the same value.
+    InstanceSize size = instanceSizes.get(type);
+    long bytes = size.bytes;
+    if (bytes < 0) {
+      bytes = instr.getObjectSize(obj);
+      size.bytes = bytes;
     }
+    return bytes;
   }
 
   public static void recordAllocation(Class<?> cls, Object newObj) {

@@ -85,6 +85,24 @@ java_test(
     ],
 )
 
+java_test(
+    name = "AllocationRecorderSizeTest",
+    size = "small",
+    srcs = ["AllocationRecorderSizeTest.java"],
+    data = ["//:allocationinstrumenteragent_deploy.jar"],
+    javacopts = ["-Xlint:all,-options"],
+    jvm_flags = [
+        # Prevents test failure under fastdebug JVM with java_test's default -Xverify:none.
+        "-Xverify:remote",
+        "-javaagent:$(location //:allocationinstrumenteragent_deploy.jar)",
+    ],
+    deps = [
+        ":compile_only_agent",
+        "//src/main/java/com/google/monitoring/runtime/instrumentation:sampler",
+        "@google_bazel_common//third_party/java/junit",
+    ],
+)
+
 ### Begin tests of agent integrity / build data stripping
 
 # We avoid making this a java_test because that comes with ASM, which
