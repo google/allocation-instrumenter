@@ -9,9 +9,6 @@ exports_files(
 java_agent_binary(
     srcs = [],
     deploy_jar_name = "allocationinstrumenteragent_deploy.jar",
-    extra_runtime_deps = [
-        "//src/main/java/com/google/monitoring/runtime/instrumentation:guava_import",
-    ],
     library_name = "allocationinstrumenter",
     premain_class = "com.google.monitoring.runtime.instrumentation.AllocationInstrumenter",
     deps = [
