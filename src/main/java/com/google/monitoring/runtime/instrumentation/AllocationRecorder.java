@@ -80,6 +80,10 @@ public class AllocationRecorder {
   // must not take a lock or write shared state: even access or LRU bookkeeping would make
   // allocating threads contend. ClassValue reads are lock-free, and an entry goes away together
   // with its class.
+  //
+  // Since JDK 16 Instrumentation.getObjectSize is a JIT intrinsic (JDK-8253525), and calling it
+  // every time is slightly faster than this lookup. The cache is for older JDKs, where the call
+  // goes through JNI and is much slower.
   private static final ClassValue<InstanceSize> instanceSizes =
       new ClassValue<InstanceSize>() {
         @Override
