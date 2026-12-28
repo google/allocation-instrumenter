@@ -4,15 +4,7 @@ is instrumented; a user-defined callback is invoked on each allocation.
 
 ## How to get it
 
-The [latest release][] is available from [Maven Central][] as:
-
-```xml
-<dependency>
-  <groupId>com.google.code.java-allocation-instrumenter</groupId>
-  <artifactId>java-allocation-instrumenter</artifactId>
-  <version>3.3.4</version>
-</dependency>
-```
+The [latest release][] is available from [Maven Central][].
 
 ## Basic usage
 
@@ -50,8 +42,8 @@ try {
 For more information on how to get or use the allocation instrumenter, see
 [Getting Started][].
 
-[java.lang.instrument]: https://docs.oracle.com/en/java/javase/26/docs/api/java.instrument/java/lang/instrument/package-summary.html
+[java.lang.instrument]: https://docs.oracle.com/en/java/javase/27/docs/api/java.instrument/java/lang/instrument/package-summary.html
 [ASM]: https://asm.ow2.io/
-[latest release]: https://github.com/google/allocation-instrumenter/releases/tag/java-allocation-instrumenter-3.3.4
-[Maven Central]: https://central.sonatype.com/artifact/com.google.code.java-allocation-instrumenter/java-allocation-instrumenter/3.3.4/
+[latest release]: https://github.com/google/allocation-instrumenter/releases/latest
+[Maven Central]: https://central.sonatype.com/artifact/com.google.code.java-allocation-instrumenter/java-allocation-instrumenter
 [Getting Started]: https://github.com/google/allocation-instrumenter/wiki
